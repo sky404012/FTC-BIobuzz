@@ -13,7 +13,7 @@ import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
-@TeleOp(name = "Capybara999(Blue main)")
+@TeleOp(name = "Capybara999(Both Color main)")
 public class ter extends OpMode {
 
     public DcMotor intakeM, intake1;
@@ -38,8 +38,8 @@ public class ter extends OpMode {
     private static final double ROBOT_TURN_DEADBAND_DEG = 2.5;
     private static final double DRIVER_STICK_OVERRIDE_DEADBAND = 0.15;
     // Rotates the driving direction so "stick up" = away from the driver.
-// 180 = driver stands on the opposite side from what the code assumed.
-// Try 90 or 270 only if up/down is right but left/right is wrong.
+    // 180 = driver stands on the opposite side from what the code assumed.
+    // Try 90 or 270 only if up/down is right but left/right is wrong.
     private static final double DRIVER_FORWARD_OFFSET_DEG = 180;
 
     private double prevTurnErrorDeg = 0.0;
@@ -95,17 +95,19 @@ public class ter extends OpMode {
     private boolean useHive2 = START_Y < HIVE_SPLIT_Y;
     private double activeHiveX = HIVE1_X;
     private double activeHiveY = HIVE1_Y;
+    private double hive1AngleOffsetDeg = 0.0;
+    private double hive2AngleOffsetDeg = 0.0;
     private double activeTrimDeg = TURRET_TRIM_HIVE1_DEG;
 
     private double robotX, robotY, robotHeading;
     private double turretX, turretY;
     private double fieldAngleToHiveDeg;
     private double robotTurnErrorDeg = 0.0;
-    private double autoAimAngleDeg;      // wrapped to -180..180
-    private double autoAimChosenDeg;     // after picking the reachable equivalent
+    private double autoAimAngleDeg; // wrapped to -180..180
+    private double autoAimChosenDeg; // after picking the reachable equivalent
     private double lastResetHeadingDeg = START_HEADING_DEG;
 
-    private final double[] angleSteps = {1.0, 5.0, 10.0, 15.0};
+    private final double[] angleSteps = { 1.0, 5.0, 10.0, 15.0 };
     private int stepIndex = 1;
     private double targetAngle = 0.0;
     private double servoPosition = 0.643900571;
@@ -194,13 +196,13 @@ public class ter extends OpMode {
             robotPose = follower.pose();
             robotX = robotPose.x();
             robotY = robotPose.y();
-        }if (gamepad2.bWasPressed()) {
+        }
+        if (gamepad2.bWasPressed()) {
             resetToCorner2();
             robotPose = follower.pose();
             robotX = robotPose.x();
             robotY = robotPose.y();
         }
-
 
         robotPose = follower.pose();
         robotX = robotPose.x();
@@ -243,12 +245,32 @@ public class ter extends OpMode {
             targetAngle = 0;
         }
         if (gamepad2.dpadLeftWasPressed()) {
-            autoAimEnabled = false;
-            targetAngle += 2;
+            if (autoAimEnabled) {
+                if (useHive2) {
+                    hive2AngleOffsetDeg += 2.0;
+                } else {
+                    hive1AngleOffsetDeg += 2.0;
+                }
+                updateActiveHiveTarget(robotY);
+                autoAimAngleDeg = wrapDeg(
+                        robotHeading - fieldAngleToHiveDeg + activeTrimDeg);
+            } else {
+                targetAngle += 2;
+            }
         }
         if (gamepad2.dpadRightWasPressed()) {
-            autoAimEnabled = false;
-            targetAngle -= 2;
+            if (autoAimEnabled) {
+                if (useHive2) {
+                    hive2AngleOffsetDeg -= 2.0;
+                } else {
+                    hive1AngleOffsetDeg -= 2.0;
+                }
+                updateActiveHiveTarget(robotY);
+                autoAimAngleDeg = wrapDeg(
+                        robotHeading - fieldAngleToHiveDeg + activeTrimDeg);
+            } else {
+                targetAngle -= 2;
+            }
         }
 
         // Pick the reachable equivalent angle (fixes the >125 clamp bug)
@@ -274,7 +296,8 @@ public class ter extends OpMode {
         telemetry.addData("Hive Split Y", "%.2f", HIVE_SPLIT_Y);
         telemetry.addData("Turret pivot X/Y", "(%.2f, %.2f)", turretX, turretY);
         telemetry.addData("Hive Target", "(%.2f, %.2f)", activeHiveX, activeHiveY);
-        telemetry.addData("Active Trim", "%.1f deg", activeTrimDeg);
+        telemetry.addData("Active Trim", "%.1f deg (H1:%+.1f, H2:%+.1f)",
+                activeTrimDeg, hive1AngleOffsetDeg, hive2AngleOffsetDeg);
         telemetry.addData("Field angle to hive", "%.2f", fieldAngleToHiveDeg);
         telemetry.addData("Robot Auto-Turn (LT)", robotAutoTurnEnabled ? "ACTIVE" : "OFF");
         telemetry.addData("Turn Error", "%.2f deg", robotTurnErrorDeg);
@@ -309,12 +332,14 @@ public class ter extends OpMode {
         lastResetHeadingDeg = RESET_HEADING_DEG1;
         updateActiveHiveTarget(RESET_Y1);
     }
+
     private void resetToCorner1() {
         follower.setPose(new Pose(
                 RESET_X2, RESET_Y2, Math.toRadians(RESET_HEADING_DEG2)));
         lastResetHeadingDeg = RESET_HEADING_DEG2;
         updateActiveHiveTarget(RESET_Y2);
     }
+
     private void resetToCorner2() {
         follower.setPose(new Pose(
                 RESET_X3, RESET_Y3, Math.toRadians(RESET_HEADING_DEG3)));
@@ -336,11 +361,11 @@ public class ter extends OpMode {
         if (useHive2) {
             activeHiveX = HIVE2_X;
             activeHiveY = HIVE2_Y;
-            activeTrimDeg = TURRET_TRIM_HIVE2_DEG;
+            activeTrimDeg = TURRET_TRIM_HIVE2_DEG + hive2AngleOffsetDeg;
         } else {
             activeHiveX = HIVE1_X;
             activeHiveY = HIVE1_Y;
-            activeTrimDeg = TURRET_TRIM_HIVE1_DEG;
+            activeTrimDeg = TURRET_TRIM_HIVE1_DEG + hive1AngleOffsetDeg;
         }
     }
 
@@ -357,10 +382,13 @@ public class ter extends OpMode {
 
         if (mainOk && altOk) {
             return Math.abs(wrappedDeg - referenceDeg) <= Math.abs(alt - referenceDeg)
-                    ? wrappedDeg : alt;
+                    ? wrappedDeg
+                    : alt;
         }
-        if (mainOk) return wrappedDeg;
-        if (altOk) return alt;
+        if (mainOk)
+            return wrappedDeg;
+        if (altOk)
+            return alt;
         return clamp(wrappedDeg, MIN_ANGLE, MAX_ANGLE);
     }
 
@@ -409,7 +437,7 @@ public class ter extends OpMode {
             prevRobotAutoTurnEnabled = true;
         }
 
-        double rx = rawRx;
+        double rx = rawRx * 0.8;
         if (robotAutoTurnEnabled && turnControllerInitialized) {
             double dtSec = (nowNs - prevTurnTimeNs) / 1e9;
             prevTurnTimeNs = nowNs;
@@ -437,8 +465,7 @@ public class ter extends OpMode {
         double rotY = -x * Math.sin(heading) + y * Math.cos(heading);
 
         double denominator = Math.max(
-                Math.abs(y) + Math.abs(x) + Math.abs(rx), 1.0
-        );
+                Math.abs(y) + Math.abs(x) + Math.abs(rx), 1.0);
 
         double lf = (y + x + rx) / denominator;
         double lb = (y - x + rx) / denominator;
