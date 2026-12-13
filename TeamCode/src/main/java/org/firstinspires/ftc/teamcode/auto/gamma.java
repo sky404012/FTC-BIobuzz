@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.auto; // This should match the file locat
 import com.pedropathing.api.Paths;
 import com.pedropathing.follower.Follower;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.pedro.PoseStorage;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.pedropathing.api.PoseFactory;
@@ -211,6 +212,7 @@ public class gamma extends OpMode {
     @Override
     public void init() {
         Scheduler.reset();
+        PoseStorage.clearLastPose(hardwareMap);
 
         follower = Constants.create(hardwareMap);
         follower.setPose(start);
@@ -282,6 +284,9 @@ public class gamma extends OpMode {
 
     @Override
     public void stop() {
+        if (follower != null) {
+            PoseStorage.saveLastPose(hardwareMap, follower.pose());
+        }
         intakeM.setPower(0);
         intake1.setPower(0);
         ShootMotor1.setPower(0);

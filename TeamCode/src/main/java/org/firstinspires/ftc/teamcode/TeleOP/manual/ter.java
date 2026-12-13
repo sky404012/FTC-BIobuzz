@@ -12,6 +12,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.pedro.PoseStorage;
 
 @TeleOp(name = "Capybara999(Both Color main)")
 public class ter extends OpMode {
@@ -164,11 +165,34 @@ public class ter extends OpMode {
         servoPosition = angleToServo(targetAngle);
         applyServoPosition(servoPosition);
 
-        follower = Constants.create(hardwareMap);
-        follower.setPose(new Pose(
-                START_X, START_Y, Math.toRadians(START_HEADING_DEG)));
+        Pose initialPose = new Pose(
+                START_X, START_Y, Math.toRadians(START_HEADING_DEG));
+        Pose savedPose = PoseStorage.loadLastPose(hardwareMap);
+        boolean resetPinpoint = (savedPose == null);
+        follower = resetPinpoint
+                ? Constants.create(hardwareMap)
+                : Constants.createNoReset(hardwareMap);
+        if (savedPose != null) {
+            initialPose = savedPose;
+            Pose livePose = follower.pose();
+            boolean hardwareWasZeroed = (livePose == null)
+                    || (Math.abs(livePose.x()) < 0.05 && Math.abs(livePose.y()) < 0.05
+                            && Math.abs(livePose.heading()) < 0.01);
+            if (hardwareWasZeroed) {
+                follower.setPose(savedPose);
+            } else {
+                initialPose = livePose;
+            }
+            telemetry.addData("Pose Source", "Auto No-Reset (%.1f, %.1f, %.1f deg)",
+                    initialPose.x(), initialPose.y(), Math.toDegrees(initialPose.heading()));
+        } else {
+            follower.setPose(initialPose);
+            telemetry.addData("Pose Source", "Default Start (%.1f, %.1f, %.0f deg)",
+                    START_X, START_Y, START_HEADING_DEG);
+        }
+        lastResetHeadingDeg = Math.toDegrees(initialPose.heading());
 
-        updateActiveHiveTarget(START_Y);
+        updateActiveHiveTarget(initialPose.y());
 
         telemetry.addLine("Turret + Pinpoint Ready (Hive 1 + Hive 2)");
         telemetry.addLine("BACK = corner reset");

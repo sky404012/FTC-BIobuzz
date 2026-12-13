@@ -72,5 +72,28 @@ public static PinpointConfig localizerConfig = new PinpointConfig(c -> {
                 new Foresight(foresightConfig)
         );
     }
+
+    /**
+     * Creates a Follower WITHOUT resetting Pinpoint position/IMU,
+     * preserving live hardware tracking across Auto -> TeleOp transitions (even post-stop drift).
+     */
+    public static Follower createNoReset(HardwareMap h) {
+        PinpointConfig noResetConfig = new PinpointConfig(c -> {
+            c.name.set("pinpoint");
+            c.podType.set(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
+            c.xPodOffset.set(-9.23079002560593);
+            c.yPodOffset.set(1.3116405517097536);
+            c.xPodDirection.set(GoBildaPinpointDriver.EncoderDirection.FORWARD);
+            c.yPodDirection.set(GoBildaPinpointDriver.EncoderDirection.REVERSED);
+            c.globalDistanceUnit.set(DistanceUnit.INCH);
+            c.offsetUnits.set(DistanceUnit.INCH);
+            c.resetMode.set(PinpointLocalizer.ResetMode.NONE);
+        });
+        return new Follower(
+                new PinpointLocalizer(h, noResetConfig),
+                new Mecanum(h, drivetrainConfig),
+                new Foresight(foresightConfig)
+        );
+    }
 }
 

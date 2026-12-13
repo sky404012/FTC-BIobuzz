@@ -17,6 +17,7 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.teamcode.pedro.PoseStorage;
 
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.instant;
@@ -209,6 +210,7 @@ public class gamma_blue extends OpMode {
     @Override
     public void init() {
         Scheduler.reset();
+        PoseStorage.clearLastPose(hardwareMap);
 
         follower = Constants.create(hardwareMap);
         follower.setPose(start);
@@ -280,6 +282,9 @@ public class gamma_blue extends OpMode {
 
     @Override
     public void stop() {
+        if (follower != null) {
+            PoseStorage.saveLastPose(hardwareMap, follower.pose());
+        }
         intakeM.setPower(0);
         intake1.setPower(0);
         ShootMotor1.setPower(0);
